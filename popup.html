@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChatGPT MCP Auto-Approve</title>
+  <style>
+    :root {
+      --bg-color: #ffffff;
+      --text-color: #202124;
+      --primary-color: #1a73e8;
+      --switch-bg: #dadce0;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-color: #292a2d;
+        --text-color: #e8eaed;
+        --primary-color: #8ab4f8;
+        --switch-bg: #5f6368;
+      }
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      width: 280px;
+      /* Keep consistent width */
+      padding: 12px 16px;
+      margin: 0;
+      box-sizing: border-box;
+    }
+
+    .main-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 12px;
+    }
+
+    /* Popup Title */
+    h1 {
+      font-size: 13px;
+      /* Slightly smaller to fit single line */
+      font-weight: 500;
+      margin: 0;
+      white-space: nowrap;
+      flex-grow: 1;
+      text-align: left;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Hover effect for title to suggest interactivity */
+    h1:hover {
+      opacity: 0.8;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Toggle Switch - Reduced by 20% (approx 29x16) */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 28px;
+      height: 16px;
+      margin: 0;
+      /* Remove margin as it's in flex */
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--switch-bg);
+      -webkit-transition: .2s;
+      /* Snappier transition */
+      transition: .2s;
+      border-radius: 16px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 12px;
+      width: 12px;
+      left: 2px;
+      bottom: 2px;
+      background-color: white;
+      -webkit-transition: .2s;
+      transition: .2s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      /* Subtle shadow for depth */
+    }
+
+    input:checked+.slider {
+      background-color: var(--primary-color);
+    }
+
+    /* In Dark Mode, if the primary color is light, the knob should probably be dark or keep white?
+       Standard Material switches often keep white knob or use a lighter track.
+       Let's stick to simple: primary color track, white knob.
+       Actually, in dark mode Chrome, active track is light blue, thumb is dark blue?
+       Let's stick to the common pattern: Colored track, White/Dark thumb.
+    */
+    @media (prefers-color-scheme: dark) {
+      .slider:before {
+        background-color: #202124;
+        /* match knob to deep dark */
+      }
+
+      input:checked+.slider:before {
+        background-color: #202124;
+      }
+
+      /* When unchecked in dark mode, track is grey, knob is often lighter grey or white. */
+      .slider:before {
+        background-color: #e8eaed;
+      }
+    }
+
+    input:checked+.slider:before {
+      -webkit-transform: translateX(12px);
+      -ms-transform: translateX(12px);
+      transform: translateX(12px);
+    }
+
+    .settings-btn {
+      color: var(--text-color);
+      /* Chrome links often follow text color with opacity or blue */
+      opacity: 0.6;
+      background: none;
+      border: none;
+      padding: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      transition: background-color 0.2s, opacity 0.2s;
+      margin-left: -4px;
+      /* Adjustment for visual spacing */
+    }
+
+    .settings-btn:hover {
+      background-color: rgba(128, 128, 128, 0.1);
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="main-row">
+    <h1 id="app-title">ChatGPT MCP Auto-Approve</h1>
+
+    <div class="controls">
+      <!-- Switcher without labels -->
+      <label class="switch">
+        <input type="checkbox" id="toggle">
+        <span class="slider round"></span>
+      </label>
+
+      <a href="#" id="open-options" class="settings-btn" title="Settings">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.6 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+          </path>
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+
+</html>
